@@ -27,11 +27,18 @@ export const ThemeProvider: React.FC<{ children: ReactNode; initialTheme?: Theme
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
-    localStorage.setItem('aegismed_active_theme', newTheme);
+    try {
+      localStorage.setItem('aegismed_active_theme', newTheme);
+    } catch {}
   };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark' || theme === 'ocean' || theme === 'emerald') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   }, [theme]);
 
   return (

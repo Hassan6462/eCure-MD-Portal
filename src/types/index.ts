@@ -18,6 +18,7 @@ export interface UserProfile {
   status: UserStatus;
   theme: Theme;
   must_change_password: boolean;
+  password?: string;
   consent_accepted_at?: string | null;
   created_by?: string;
   avatar_url?: string;

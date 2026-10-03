@@ -110,12 +110,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </button>
 
           <button
-            onClick={onOpenNewClaim}
+            onClick={() => onNavigate('claims_ledger')}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm transition-transform active:scale-95 cursor-pointer"
             style={{ backgroundColor: 'var(--accent-primary)' }}
           >
-            <Plus className="w-4 h-4" />
-            <span>Create Claim</span>
+            <FileText className="w-4 h-4" />
+            <span>Claims Repository</span>
           </button>
         </div>
       </div>

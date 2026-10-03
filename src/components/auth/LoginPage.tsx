@@ -13,18 +13,22 @@ import {
   KeyRound,
   HelpCircle,
   ChevronDown,
-  Building2
+  Building2,
+  Palette
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
 export const LoginPage: React.FC = () => {
   const { login, isLoading } = useAuth();
+  const { theme, setTheme, availableThemes } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [showHelp, setShowHelp] = useState(false);
+  const [showThemePicker, setShowThemePicker] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,8 +111,54 @@ export const LoginPage: React.FC = () => {
                 </div>
                 <span className="font-bold text-base">eCure Medical Billing</span>
               </div>
-              <div className="text-[11px] font-mono text-slate-500">
-                PORTAL ACCESS v3.4
+              <div className="flex items-center gap-3">
+                {/* Theme Selector on Login */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowThemePicker(!showThemePicker)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                    title="Change Portal Theme"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-black/10 shrink-0"
+                      style={{ backgroundColor: availableThemes.find((t) => t.id === theme)?.color || '#0284c7' }}
+                    />
+                    <span className="text-[11px] font-medium">{availableThemes.find((t) => t.id === theme)?.name}</span>
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
+                  </button>
+
+                  {showThemePicker && (
+                    <div
+                      className="absolute right-0 mt-1.5 w-44 rounded-xl border shadow-xl py-1.5 z-50 animate-in fade-in"
+                      style={{ backgroundColor: 'var(--bg-surface-elevated)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      {availableThemes.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setTheme(t.id);
+                            setShowThemePicker(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${
+                            theme === t.id ? 'font-semibold text-sky-600 dark:text-sky-400' : 'text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full border border-black/10" style={{ backgroundColor: t.color }} />
+                            <span>{t.name}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-[11px] font-mono text-slate-500">
+                  PORTAL ACCESS v3.4
+                </div>
               </div>
             </div>
 
@@ -270,7 +320,7 @@ export const LoginPage: React.FC = () => {
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Default credentials for provisioned roles (Superadmin: <code className="font-mono text-slate-700 dark:text-slate-300 font-bold">superadmin@ecurebilling.com</code>, Admin: <code className="font-mono text-slate-700 dark:text-slate-300 font-bold">admin@ecurebilling.com</code>, Employee: <code className="font-mono text-slate-700 dark:text-slate-300 font-bold">billing@ecurebilling.com</code> · Password: <code className="font-mono font-bold">admin123</code>).
+                  Enterprise staff accounts are provisioned exclusively by executive management. If you need credentials assistance, contact your practice administrator or the internal security desk below.
                 </p>
                 <div className="text-[10px] text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <span>HIPAA Compliance Desk: compliance@ecurebilling.com</span>

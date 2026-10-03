@@ -85,7 +85,6 @@ export const Layout: React.FC = () => {
         return (
           <SuperAdminDashboard
             onNavigate={setCurrentTab}
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
           />
         );
 

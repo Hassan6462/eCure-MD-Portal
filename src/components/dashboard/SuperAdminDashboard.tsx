@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Database,
   ArrowUpRight,
-  Plus,
+  FileText,
   Send,
   AlertCircle
 } from 'lucide-react';
@@ -28,7 +28,7 @@ import { getActiveSupabaseConfig } from '../../lib/supabase';
 
 interface SuperAdminDashboardProps {
   onNavigate: (tab: string) => void;
-  onOpenNewClaim: () => void;
+  onOpenNewClaim?: () => void;
 }
 
 const REVENUE_DATA = [
@@ -41,8 +41,7 @@ const REVENUE_DATA = [
 ];
 
 export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
-  onNavigate,
-  onOpenNewClaim
+  onNavigate
 }) => {
   const { clinics, claims, auditLogs, config } = useClaims();
   const { allProfiles } = useAuth();
@@ -82,6 +81,19 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           </button>
 
           <button
+            onClick={() => onNavigate('claims_ledger')}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)'
+            }}
+          >
+            <FileText className="w-4 h-4 text-sky-500" />
+            <span>Claims Ledger</span>
+          </button>
+
+          <button
             onClick={() => onNavigate('supabase_center')}
             className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             style={{
@@ -97,15 +109,6 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 sbConfig.isConfigured ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
               }`}
             />
-          </button>
-
-          <button
-            onClick={onOpenNewClaim}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm transition-transform active:scale-95 cursor-pointer"
-            style={{ backgroundColor: 'var(--accent-primary)' }}
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Claim Entry</span>
           </button>
         </div>
       </div>
