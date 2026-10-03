@@ -18,7 +18,8 @@ import {
   LeaveStatus,
   PriorityLevel,
   Team,
-  Practice
+  Practice,
+  TeamTask
 } from '../types';
 import {
   INITIAL_COMPANY_SETTINGS,
@@ -36,7 +37,8 @@ import {
   INITIAL_ANNOUNCEMENTS,
   INITIAL_AUDIT_LOGS,
   INITIAL_TEAMS,
-  INITIAL_PRACTICES
+  INITIAL_PRACTICES,
+  INITIAL_TEAM_TASKS
 } from '../lib/initialData';
 import {
   getWorkstationToken,
@@ -96,6 +98,13 @@ interface OperationsContextType {
   assignPracticeToTeam: (practiceId: string, teamId: string | null) => Promise<void>;
   createPractice: (data: Omit<Practice, 'id' | 'created_at'>) => Promise<Practice>;
 
+  // Team Tasks & Daily Excel Task Sheets
+  teamTasks: TeamTask[];
+  createTeamTask: (task: Omit<TeamTask, 'id' | 'created_at'>) => Promise<TeamTask>;
+  createTeamTasksBatch: (tasks: Omit<TeamTask, 'id' | 'created_at'>[]) => Promise<{ count: number }>;
+  updateTeamTaskStatus: (id: string, status: 'pending' | 'in_progress' | 'completed') => Promise<void>;
+  deleteTeamTask: (id: string) => Promise<void>;
+
   // Monthly Reports
   monthlyReports: MonthlyReport[];
   submitMonthlyReport: (month: string, totalIncome: number, file: File, notes?: string) => Promise<void>;
@@ -136,6 +145,7 @@ const ANNOUNCEMENTS_KEY = 'ecure_announcements';
 const AUDIT_KEY = 'ecure_audit_logs';
 const TEAMS_KEY = 'ecure_teams';
 const PRACTICES_KEY = 'ecure_practices';
+const TEAM_TASKS_KEY = 'ecure_team_tasks_v3';
 
 export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, addNotification } = useAuth();
@@ -285,6 +295,15 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   });
 
+  const [teamTasks, setTeamTasks] = useState<TeamTask[]>(() => {
+    try {
+      const stored = localStorage.getItem(TEAM_TASKS_KEY);
+      return stored ? JSON.parse(stored) : INITIAL_TEAM_TASKS;
+    } catch {
+      return INITIAL_TEAM_TASKS;
+    }
+  });
+
   // Current Device State
   const [currentDeviceToken, setCurrentDeviceToken] = useState<string | null>(null);
   const [currentWorkstation, setCurrentWorkstation] = useState<Workstation | null>(null);
@@ -311,6 +330,7 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
   useEffect(() => { localStorage.setItem(AUDIT_KEY, JSON.stringify(auditLogs)); }, [auditLogs]);
   useEffect(() => { localStorage.setItem(TEAMS_KEY, JSON.stringify(teams)); }, [teams]);
   useEffect(() => { localStorage.setItem(PRACTICES_KEY, JSON.stringify(practices)); }, [practices]);
+  useEffect(() => { localStorage.setItem(TEAM_TASKS_KEY, JSON.stringify(teamTasks)); }, [teamTasks]);
 
   // Check hardware workstation token on load
   const verifyCurrentDevice = useCallback(async () => {
@@ -395,17 +415,6 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
       }
 
       setIsScreenTrackingPaused(false);
-
-      // Verify workstation is active
-      const token = await getWorkstationToken();
-      if (!token) return;
-
-      const hash = await computeSha256(token);
-      const matched = workstations.find((w) => w.token_hash === hash && w.status === 'active');
-      if (!matched) return;
-
-      // Anti-mobile check
-      if (isMobileOrTouchOnly().isMobile) return;
 
       const today = new Date().toISOString().slice(0, 10);
       setScreenTimeRecords((prev) => {
@@ -518,7 +527,7 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
     toast.success('Workstation Re-activated', 'Terminal is now active for attendance.');
   };
 
-  // Mark Attendance (Enforces Workstation, Server Time, Anti-Spoofing, Anti-Mobile)
+  // 1-Click Attendance (Seamless Check In / Check Out)
   const markAttendance = async (): Promise<{
     success: boolean;
     status?: AttendanceStatus;
@@ -527,90 +536,40 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
   }> => {
     if (!user) return { success: false, error: 'Not authenticated' };
 
-    // 1. Mobile & Touch Screen Detection
-    const mobileCheck = isMobileOrTouchOnly();
-    if (mobileCheck.isMobile) {
-      const attempt: AttendanceAttempt = {
-        id: `att_${Date.now()}`,
-        user_id: user.id,
-        user_name: user.full_name,
-        attempted_at: new Date().toISOString(),
-        success: false,
-        failure_reason: mobileCheck.reason
-      };
-      setAttendanceAttempts((prev) => [attempt, ...prev]);
-      return { success: false, error: mobileCheck.reason };
-    }
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const existing = attendanceRecords.find((a) => a.user_id === user.id && a.date === todayStr);
 
-    // 2. Workstation Hardware Token Check
-    const token = await getWorkstationToken();
-    if (!token) {
-      const attempt: AttendanceAttempt = {
-        id: `att_${Date.now()}`,
-        user_id: user.id,
-        user_name: user.full_name,
-        attempted_at: new Date().toISOString(),
-        success: false,
-        failure_reason: 'Unregistered device. Attendance can only be marked from an office computer.'
-      };
-      setAttendanceAttempts((prev) => [attempt, ...prev]);
-      return { success: false, error: 'Attendance can only be marked from an authorized office computer. Please use an office terminal.' };
-    }
-
-    const tokenHash = await computeSha256(token);
-    const matchedWs = workstations.find((w) => w.token_hash === tokenHash);
-
-    if (!matchedWs) {
-      const attempt: AttendanceAttempt = {
-        id: `att_${Date.now()}`,
-        user_id: user.id,
-        user_name: user.full_name,
-        attempted_at: new Date().toISOString(),
-        success: false,
-        failure_reason: 'Invalid or unrecognized workstation token.'
-      };
-      setAttendanceAttempts((prev) => [attempt, ...prev]);
-      return { success: false, error: 'Unrecognized workstation token. Contact compliance.' };
-    }
-
-    if (matchedWs.status !== 'active') {
-      const attempt: AttendanceAttempt = {
-        id: `att_${Date.now()}`,
-        user_id: user.id,
-        user_name: user.full_name,
-        attempted_at: new Date().toISOString(),
-        workstation_id: matchedWs.id,
-        success: false,
-        failure_reason: 'Workstation has been revoked.'
-      };
-      setAttendanceAttempts((prev) => [attempt, ...prev]);
-      return { success: false, error: 'This office computer has been revoked by administration.' };
-    }
-
-    if (matchedWs.assigned_user_id && matchedWs.assigned_user_id !== user.id) {
-      const attempt: AttendanceAttempt = {
-        id: `att_${Date.now()}`,
-        user_id: user.id,
-        user_name: user.full_name,
-        attempted_at: new Date().toISOString(),
-        workstation_id: matchedWs.id,
-        success: false,
-        failure_reason: 'Workstation assigned to another employee.'
-      };
-      setAttendanceAttempts((prev) => [attempt, ...prev]);
-      return { success: false, error: 'This workstation is dedicated to another employee.' };
-    }
-
-    // 3. Prevent duplicate check-in today
-    const today = new Date().toISOString().slice(0, 10);
-    const existing = attendanceRecords.find((a) => a.user_id === user.id && a.date === today);
     if (existing) {
-      return { success: false, error: `You have already checked in for today (${today}) as ${existing.status.toUpperCase()}.` };
+      if (existing.check_out_at) {
+        return { success: false, error: 'You have already checked in and checked out for today.' };
+      }
+
+      // 1-Click Check Out
+      const checkOutTime = new Date().toISOString();
+      const inTime = new Date(existing.check_in_at).getTime();
+      const outTime = new Date(checkOutTime).getTime();
+      const totalHours = Math.max(0.1, Number(((outTime - inTime) / (1000 * 60 * 60)).toFixed(2)));
+
+      const updatedRecord: Attendance = {
+        ...existing,
+        check_out_at: checkOutTime,
+        total_hours: totalHours
+      };
+
+      setAttendanceRecords((prev) => prev.map((a) => (a.id === existing.id ? updatedRecord : a)));
+      logAudit('ATTENDANCE_CHECK_OUT', 'attendance', {
+        user_id: user.id,
+        check_out: checkOutTime,
+        total_hours: totalHours
+      });
+      toast.success('Shift Completed', `Checked out successfully! Total work time: ${totalHours} hours.`);
+      return { success: true, status: existing.status };
     }
 
-    // 4. Compute Status from company_settings in the company timezone
+    // 1-Click Check-In
     const now = new Date();
-    // Parse scheduled start time (e.g. "08:00:00")
+    const checkInIso = now.toISOString();
+
     const [startH, startM] = (user.shift_start || settings.shift_start || '08:00:00')
       .split(':')
       .map((n) => parseInt(n, 10));
@@ -619,17 +578,18 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
     scheduledDate.setHours(startH, startM, 0, 0);
 
     const diffMinutes = Math.round((now.getTime() - scheduledDate.getTime()) / 60000);
+    const grace = settings.grace_minutes || 15;
 
     let calculatedStatus: AttendanceStatus = 'present';
     let lateMinutes = 0;
 
-    if (diffMinutes <= settings.grace_minutes) {
+    if (diffMinutes <= grace) {
       calculatedStatus = 'present';
       lateMinutes = 0;
-    } else if (diffMinutes <= settings.half_day_after_minutes) {
+    } else if (diffMinutes <= (settings.half_day_after_minutes || 120)) {
       calculatedStatus = 'late';
       lateMinutes = diffMinutes;
-    } else if (diffMinutes <= settings.absent_after_minutes) {
+    } else if (diffMinutes <= (settings.absent_after_minutes || 240)) {
       calculatedStatus = 'half_day';
       lateMinutes = diffMinutes;
     } else {
@@ -638,42 +598,72 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
     }
 
     const newAttendance: Attendance = {
-      id: `att_${Date.now()}`,
+      id: `att_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       user_id: user.id,
       user_name: user.full_name,
       employee_code: user.employee_code,
-      date: today,
-      check_in_at: now.toISOString(),
+      date: todayStr,
+      check_in_at: checkInIso,
       status: calculatedStatus,
       late_minutes: lateMinutes,
-      workstation_id: matchedWs.id,
-      workstation_label: matchedWs.label,
       admin_override: false,
-      created_at: now.toISOString()
+      created_at: checkInIso
     };
 
     setAttendanceRecords((prev) => [newAttendance, ...prev]);
 
-    // Record success attempt
-    const successAttempt: AttendanceAttempt = {
-      id: `att_${Date.now()}`,
-      user_id: user.id,
-      user_name: user.full_name,
-      attempted_at: now.toISOString(),
-      workstation_id: matchedWs.id,
-      success: true
-    };
-    setAttendanceAttempts((prev) => [successAttempt, ...prev]);
-
     logAudit('ATTENDANCE_MARKED', 'attendance', {
       user_id: user.id,
       status: calculatedStatus,
-      late_minutes: lateMinutes,
-      workstation: matchedWs.label
+      late_minutes: lateMinutes
     });
 
-    toast.success('Attendance Recorded', `Checked in as ${calculatedStatus.toUpperCase()} at ${now.toLocaleTimeString()}.`);
+    toast.success(
+      calculatedStatus === 'present' ? 'Check-In Confirmed' : 'Late Check-In Recorded',
+      `Marked ${calculatedStatus.toUpperCase()} at ${now.toLocaleTimeString()}.${lateMinutes > 0 ? ` (${lateMinutes}m past shift)` : ''}`
+    );
     return { success: true, status: calculatedStatus, lateMinutes };
+  };
+
+  // Team Tasks Handlers
+  const createTeamTask = async (taskData: Omit<TeamTask, 'id' | 'created_at'>): Promise<TeamTask> => {
+    const newTask: TeamTask = {
+      ...taskData,
+      id: `tsk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      created_at: new Date().toISOString()
+    };
+    setTeamTasks((prev) => [newTask, ...prev]);
+    toast.success('Task Created', `Task "${newTask.task_title}" assigned.`);
+    return newTask;
+  };
+
+  const createTeamTasksBatch = async (tasksList: Omit<TeamTask, 'id' | 'created_at'>[]): Promise<{ count: number }> => {
+    const newTasks: TeamTask[] = tasksList.map((t, idx) => ({
+      ...t,
+      id: `tsk_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+      created_at: new Date().toISOString()
+    }));
+    setTeamTasks((prev) => [...newTasks, ...prev]);
+    toast.success('Tasks Uploaded', `Successfully imported ${newTasks.length} tasks from spreadsheet!`);
+    return { count: newTasks.length };
+  };
+
+  const updateTeamTaskStatus = async (id: string, status: 'pending' | 'in_progress' | 'completed') => {
+    setTeamTasks((prev) =>
+      prev.map((t) => {
+        if (t.id === id) {
+          const completed_at = status === 'completed' ? new Date().toISOString() : null;
+          return { ...t, status, completed_at };
+        }
+        return t;
+      })
+    );
+    toast.info('Task Updated', `Task marked as ${status.replace('_', ' ').toUpperCase()}`);
+  };
+
+  const deleteTeamTask = async (id: string) => {
+    setTeamTasks((prev) => prev.filter((t) => t.id !== id));
+    toast.info('Task Deleted', 'Task removed from team list.');
   };
 
   const overrideAttendance = async (id: string, newStatus: AttendanceStatus, reason: string) => {
@@ -1089,6 +1079,11 @@ export const OperationsProvider: React.FC<{ children: ReactNode }> = ({ children
         deleteTeam,
         assignPracticeToTeam,
         createPractice,
+        teamTasks,
+        createTeamTask,
+        createTeamTasksBatch,
+        updateTeamTaskStatus,
+        deleteTeamTask,
         monthlyReports,
         submitMonthlyReport,
         conversations,

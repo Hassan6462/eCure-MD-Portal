@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useClaims } from '../../context/ClaimsContext';
+import { useOperations } from '../../context/OperationsContext';
 import { formatDateTime } from '../../lib/formatters';
 import { ShieldCheck, Search, Filter } from 'lucide-react';
 
 export const AuditLogsView: React.FC = () => {
-  const { auditLogs } = useClaims();
+  const { auditLogs } = useOperations();
   const [search, setSearch] = useState('');
 
   const filteredLogs = auditLogs.filter((log) => {

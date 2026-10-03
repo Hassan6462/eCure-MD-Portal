@@ -23,11 +23,30 @@ export interface UserProfile {
   created_by?: string;
   avatar_url?: string;
   phone?: string;
+  team_id?: string;
+  team_name?: string;
   active?: boolean;
   claims_processed_count?: number;
   last_login_at?: string;
   created_at: string;
   updated_at?: string;
+}
+
+export interface TeamTask {
+  id: string;
+  team_id: string;
+  task_title: string;
+  description?: string;
+  assigned_to: string;
+  assigned_to_name?: string;
+  assigned_by: string;
+  assigned_by_name?: string;
+  due_date?: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  status: 'pending' | 'in_progress' | 'completed';
+  file_attachment_name?: string;
+  created_at: string;
+  completed_at?: string | null;
 }
 
 export interface CompanySettings {
@@ -66,6 +85,8 @@ export interface Attendance {
   employee_code?: string;
   date: string; // YYYY-MM-DD
   check_in_at: string;
+  check_out_at?: string;
+  total_hours?: number;
   status: AttendanceStatus;
   late_minutes: number;
   workstation_id?: string;

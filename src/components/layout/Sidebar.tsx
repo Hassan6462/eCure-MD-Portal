@@ -58,10 +58,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'superadmin':
         return [
           { id: 'superadmin_overview', label: 'Executive Overview', icon: LayoutDashboard },
+          { id: 'my_team', label: 'My Team & Daily Tasks', icon: Users },
           { id: 'teams', label: 'Teams & Practices', icon: Building2, badge: teams.length },
           { id: 'admin_management', label: 'Admins Directory', icon: UserCheck },
           { id: 'user_mgmt', label: 'Staff Directory', icon: Users },
-          { id: 'workstations', label: 'Office Workstations', icon: MonitorCheck, badge: activeWorkstationsCount },
           { id: 'attendance_admin', label: 'Attendance Roster', icon: CalendarCheck },
           { id: 'screentime_admin', label: 'Active Screen Time', icon: Clock },
           { id: 'payroll', label: 'Payroll & Net Salary', icon: DollarSign },
@@ -77,9 +77,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       case 'admin':
         return [
           { id: 'admin_dashboard', label: 'Operations Dashboard', icon: LayoutDashboard },
+          { id: 'my_team', label: 'My Team & Daily Tasks', icon: Users },
           { id: 'teams', label: 'Teams & Practices', icon: Building2, badge: teams.length },
           { id: 'user_mgmt', label: 'Employee Provisioning', icon: Users },
-          { id: 'workstations', label: 'Workstations Registry', icon: MonitorCheck, badge: activeWorkstationsCount },
           { id: 'attendance_admin', label: 'Attendance & Overrides', icon: CalendarCheck },
           { id: 'screentime_admin', label: 'Active Screen Time', icon: Clock },
           { id: 'leaves', label: 'Leave Approvals', icon: Briefcase, badge: pendingLeavesCount },
@@ -95,8 +95,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       default:
         return [
           { id: 'employee_workspace', label: 'Specialist Workspace', icon: LayoutDashboard },
-          { id: 'payroll', label: 'Salary & Disbursals', icon: DollarSign },
+          { id: 'my_team', label: 'My Team & Daily Tasks', icon: Users },
           { id: 'attendance_employee', label: 'Mark Attendance', icon: CalendarCheck },
+          { id: 'payroll', label: 'Salary & Disbursals', icon: DollarSign },
           { id: 'leaves', label: 'My Leave Requests', icon: Briefcase },
           { id: 'reports', label: 'Upload Monthly Report', icon: FileSpreadsheet },
           { id: 'messaging', label: 'Team Chat & Files', icon: MessageSquare },

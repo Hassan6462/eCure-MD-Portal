@@ -2,7 +2,6 @@ import React from 'react';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ClaimsProvider } from './context/ClaimsContext';
 import { OperationsProvider } from './context/OperationsContext';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './components/auth/LoginPage';
@@ -36,11 +35,9 @@ export default function App() {
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
-          <ClaimsProvider>
-            <OperationsProvider>
-              <AppContent />
-            </OperationsProvider>
-          </ClaimsProvider>
+          <OperationsProvider>
+            <AppContent />
+          </OperationsProvider>
         </AuthProvider>
       </ToastProvider>
     </ThemeProvider>

@@ -199,11 +199,22 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ mode = '
                 paginatedStaff.map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="py-3.5 px-6 font-semibold" style={{ color: 'var(--text-primary)' }}>
-                      <div>{emp.full_name}</div>
-                      <div className="text-[11px] text-sky-600 dark:text-sky-400 font-mono font-bold">{emp.employee_code}</div>
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={emp.avatar_url || (emp.role === 'admin' ? '/src/assets/images/avatar_admin_1790934846759.jpg' : '/src/assets/images/avatar_specialist_1790934863353.jpg')}
+                          alt=""
+                          className="w-8 h-8 rounded-full object-cover border shrink-0"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        />
+                        <div>
+                          <div>{emp.full_name}</div>
+                          <div className="text-[11px] text-sky-600 dark:text-sky-400 font-mono font-bold">{emp.employee_code}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3.5 px-6 font-mono text-slate-500">
-                      {emp.email}
+                      <div>{emp.email}</div>
+                      {emp.phone && <div className="text-[10px] text-slate-400 mt-0.5">{emp.phone}</div>}
                     </td>
                     <td className="py-3.5 px-6 text-slate-600 dark:text-slate-300">
                       {emp.department}

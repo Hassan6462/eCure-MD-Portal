@@ -20,7 +20,8 @@ import {
   BillingBatch,
   PortalConfig,
   Team,
-  Practice
+  Practice,
+  TeamTask
 } from '../types';
 
 export const INITIAL_COMPANY_SETTINGS: CompanySettings = {
@@ -54,6 +55,8 @@ export const INITIAL_PROFILES: UserProfile[] = [
     theme: 'light',
     must_change_password: false,
     password: 'Admin@2026!',
+    team_id: 'tm_01',
+    team_name: 'Cardiology & Clinical Operations',
     consent_accepted_at: '2025-01-10T08:00:00Z',
     avatar_url: '/src/assets/images/avatar_superadmin_1790934834073.jpg',
     phone: '+1 (555) 392-1001',
@@ -72,6 +75,8 @@ export const INITIAL_PROFILES: UserProfile[] = [
     theme: 'light',
     must_change_password: false,
     password: 'Admin@2026!',
+    team_id: 'tm_01',
+    team_name: 'Cardiology & Clinical Operations',
     consent_accepted_at: '2025-02-01T09:00:00Z',
     avatar_url: '/src/assets/images/avatar_admin_1790934846759.jpg',
     phone: '+1 (555) 392-1014',
@@ -90,10 +95,52 @@ export const INITIAL_PROFILES: UserProfile[] = [
     theme: 'light',
     must_change_password: false,
     password: 'Admin@2026!',
+    team_id: 'tm_01',
+    team_name: 'Cardiology & Clinical Operations',
     consent_accepted_at: '2025-04-15T10:00:00Z',
     avatar_url: '/src/assets/images/avatar_specialist_1790934863353.jpg',
     phone: '+1 (555) 392-1108',
     created_at: '2025-04-15T10:00:00Z'
+  },
+  {
+    id: 'usr_employee_04',
+    email: 'specialist@ecurebilling.com',
+    full_name: 'Sarah Jenkins',
+    role: 'employee',
+    employee_code: 'EC-102',
+    department: 'Cardiology & Clinical Coding',
+    base_salary: 52000.00,
+    shift_start: '08:00:00',
+    status: 'active',
+    theme: 'light',
+    must_change_password: false,
+    password: 'Admin@2026!',
+    team_id: 'tm_01',
+    team_name: 'Cardiology & Clinical Operations',
+    consent_accepted_at: '2025-05-10T08:00:00Z',
+    avatar_url: '/src/assets/images/avatar_specialist_1790934863353.jpg',
+    phone: '+1 (555) 392-1122',
+    created_at: '2025-05-10T08:00:00Z'
+  },
+  {
+    id: 'usr_employee_05',
+    email: 'associate@ecurebilling.com',
+    full_name: 'David Kim',
+    role: 'employee',
+    employee_code: 'EC-103',
+    department: 'Pediatrics & Outpatient Review',
+    base_salary: 49000.00,
+    shift_start: '08:00:00',
+    status: 'active',
+    theme: 'light',
+    must_change_password: false,
+    password: 'Admin@2026!',
+    team_id: 'tm_01',
+    team_name: 'Cardiology & Clinical Operations',
+    consent_accepted_at: '2025-06-01T08:00:00Z',
+    avatar_url: '/src/assets/images/avatar_admin_1790934846759.jpg',
+    phone: '+1 (555) 392-1133',
+    created_at: '2025-06-01T08:00:00Z'
   }
 ];
 
@@ -433,14 +480,14 @@ export const INITIAL_PRACTICES: Practice[] = [
 export const INITIAL_TEAMS: Team[] = [
   {
     id: 'tm_01',
-    name: 'Cardiology & Interventional Revenue Team',
+    name: 'Cardiology & Clinical Operations Team',
     department: 'Cardiology & General Medicine',
     lead_id: 'usr_employee_03',
-    lead_name: 'Jordan Tyler, CPC',
+    lead_name: 'Medical Billing Specialist',
     lead_email: 'billing@ecurebilling.com',
-    lead_code: 'EC-108',
-    description: 'Handles high-volume cardiology diagnostics, cardiac catheterization, EKG/echo coding, and AthenaHealth remittance reconciliation.',
-    member_ids: ['usr_employee_03', 'usr_employee_04'],
+    lead_code: 'EC-101',
+    description: 'Handles high-volume diagnostics, daily charge reconciliation, provider reporting, and clearinghouse ERA allocations.',
+    member_ids: ['usr_employee_03', 'usr_employee_04', 'usr_employee_05'],
     assigned_practice_ids: ['prc_01', 'prc_03'],
     created_at: '2025-02-15T10:00:00Z'
   },
@@ -449,13 +496,73 @@ export const INITIAL_TEAMS: Team[] = [
     name: 'Surgical & Specialty Adjudication Team',
     department: 'Surgical & Oncology Specialties',
     lead_id: 'usr_employee_04',
-    lead_name: 'Samantha Hayes, CPB',
-    lead_email: 's.hayes@ecurebilling.com',
-    lead_code: 'EC-115',
-    description: 'Responsible for complex operative reporting, arthroscopy modifiers, chemotherapy infusion coding, and payer denial appeals across Kareo and AdvancedMD.',
-    member_ids: ['usr_employee_04', 'usr_employee_03'],
+    lead_name: 'Sarah Jenkins',
+    lead_email: 'specialist@ecurebilling.com',
+    lead_code: 'EC-102',
+    description: 'Responsible for complex operative reporting, modifier verification, infusion protocols, and pre-auth compliance.',
+    member_ids: ['usr_employee_04', 'usr_employee_05'],
     assigned_practice_ids: ['prc_02', 'prc_04'],
     created_at: '2025-03-01T11:00:00Z'
+  }
+];
+
+export const INITIAL_TEAM_TASKS: TeamTask[] = [
+  {
+    id: 'tsk_01',
+    team_id: 'tm_01',
+    task_title: 'Reconcile Outpatient Charge Slips & Modifiers',
+    description: 'Verify modifier -25 and -59 for daily clinic charge capture submissions.',
+    assigned_to: 'usr_employee_03',
+    assigned_to_name: 'Medical Billing Specialist',
+    assigned_by: 'usr_admin_02',
+    assigned_by_name: 'Operations Administrator',
+    due_date: '2026-10-03',
+    priority: 'high',
+    status: 'in_progress',
+    created_at: '2026-10-02T08:00:00Z'
+  },
+  {
+    id: 'tsk_02',
+    team_id: 'tm_01',
+    task_title: 'Daily AthenaHealth Remittance Balancing',
+    description: 'Match ERA deposits against clinical billing ledger and flag shortfalls.',
+    assigned_to: 'usr_employee_04',
+    assigned_to_name: 'Sarah Jenkins',
+    assigned_by: 'usr_employee_03',
+    assigned_by_name: 'Medical Billing Specialist',
+    due_date: '2026-10-03',
+    priority: 'urgent',
+    status: 'pending',
+    created_at: '2026-10-02T09:00:00Z'
+  },
+  {
+    id: 'tsk_03',
+    team_id: 'tm_01',
+    task_title: 'Pediatric Encounter Review & Vaccine VFC Codes',
+    description: 'Review pediatric immunization encounter sheets for Hudson Valley clinic.',
+    assigned_to: 'usr_employee_05',
+    assigned_to_name: 'David Kim',
+    assigned_by: 'usr_employee_03',
+    assigned_by_name: 'Medical Billing Specialist',
+    due_date: '2026-10-03',
+    priority: 'normal',
+    status: 'completed',
+    completed_at: '2026-10-02T15:30:00Z',
+    created_at: '2026-10-02T08:30:00Z'
+  },
+  {
+    id: 'tsk_04',
+    team_id: 'tm_02',
+    task_title: 'Operative Meniscectomy Documentation Audit',
+    description: 'Examine orthopedic surgeon notes for detailed anatomical justification.',
+    assigned_to: 'usr_employee_04',
+    assigned_to_name: 'Sarah Jenkins',
+    assigned_by: 'usr_admin_02',
+    assigned_by_name: 'Operations Administrator',
+    due_date: '2026-10-04',
+    priority: 'high',
+    status: 'pending',
+    created_at: '2026-10-02T10:00:00Z'
   }
 ];
 

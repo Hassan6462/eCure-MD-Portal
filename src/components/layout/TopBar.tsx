@@ -14,7 +14,9 @@ import {
   MonitorCheck,
   AlertTriangle,
   KeyRound,
-  FileCode
+  FileCode,
+  User,
+  Phone
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -28,6 +30,7 @@ interface TopBarProps {
   onOpenSettings: () => void;
   onOpenSupabase: () => void;
   onOpenPasswordChange: () => void;
+  onOpenEditProfile: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
 }
@@ -38,6 +41,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenSettings,
   onOpenSupabase,
   onOpenPasswordChange,
+  onOpenEditProfile,
   searchQuery,
   onSearchChange
 }) => {
@@ -147,16 +151,18 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Zone 3: Operations & User Actions */}
       <div className="flex items-center gap-2 md:gap-3">
-        {/* Supabase Schema Modal Shortcut */}
-        <button
-          onClick={onOpenSupabase}
-          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-          title="Supabase Schema & Migration"
-        >
-          <Database className="w-3.5 h-3.5 text-emerald-500" />
-          <span className="hidden md:inline">SQL Migration</span>
-        </button>
+        {/* Supabase Schema Modal Shortcut - Restricted to Superadmin only */}
+        {role === 'superadmin' && (
+          <button
+            onClick={onOpenSupabase}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            title="Supabase Schema & Migration"
+          >
+            <Database className="w-3.5 h-3.5 text-emerald-500" />
+            <span className="hidden md:inline">SQL Migration</span>
+          </button>
+        )}
 
         {/* Interactive Theme Switcher */}
         <div className="relative" ref={themeRef}>
@@ -303,6 +309,12 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                 <p className="text-xs font-bold truncate">{user?.full_name}</p>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">{user?.email}</p>
+                {user?.phone && (
+                  <p className="text-[10px] font-mono text-slate-400 flex items-center gap-1 mt-0.5">
+                    <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span>{user.phone}</span>
+                  </p>
+                )}
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -340,20 +352,31 @@ export const TopBar: React.FC<TopBarProps> = ({
 
               <div className="p-1">
                 <button
-                  onClick={() => { onOpenSettings(); setUserMenuOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left"
+                  onClick={() => { onOpenEditProfile(); setUserMenuOpen(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
                 >
-                  <Sliders className="w-4 h-4 text-slate-400" />
-                  <span>Company Operational Settings</span>
+                  <User className="w-4 h-4 text-sky-500" />
+                  <span>Edit Profile & Phone</span>
                 </button>
+                {role === 'superadmin' && (
+                  <>
+                    <button
+                      onClick={() => { onOpenSettings(); setUserMenuOpen(false); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
+                    >
+                      <Sliders className="w-4 h-4 text-slate-400" />
+                      <span>Company Operational Settings</span>
+                    </button>
 
-                <button
-                  onClick={() => { onOpenSupabase(); setUserMenuOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left"
-                >
-                  <Database className="w-4 h-4 text-slate-400" />
-                  <span>Master SQL Migration</span>
-                </button>
+                    <button
+                      onClick={() => { onOpenSupabase(); setUserMenuOpen(false); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
+                    >
+                      <Database className="w-4 h-4 text-slate-400" />
+                      <span>Master SQL Migration</span>
+                    </button>
+                  </>
+                )}
 
                 <button
                   onClick={() => { onOpenPasswordChange(); setUserMenuOpen(false); }}

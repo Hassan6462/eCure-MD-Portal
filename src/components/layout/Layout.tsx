@@ -28,22 +28,18 @@ import { SecurityAuditView } from '../security/SecurityAuditView';
 import { AnalyticsDashboardView } from '../analytics/AnalyticsDashboardView';
 import { UserManagementView } from '../users/UserManagementView';
 import { TeamsManagementView } from '../teams/TeamsManagementView';
+import { MyTeamView } from '../teams/MyTeamView';
 
-// Claims & Clinics
-import { ClaimsLedger } from '../claims/ClaimsLedger';
-import { ClinicManagement } from '../clinics/ClinicManagement';
-import { BatchesView } from '../batches/BatchesView';
+// Audit Logs
 import { AuditLogsView } from '../audit/AuditLogsView';
 
 // Modals
-import { NewClaimModal } from '../claims/NewClaimModal';
-import { ClaimDetailModal } from '../claims/ClaimDetailModal';
 import { PortalSettingsModal } from '../settings/PortalSettingsModal';
 import { SupabaseSchemaModal } from '../settings/SupabaseSchemaModal';
 import { ForcePasswordChangeModal } from '../modals/ForcePasswordChangeModal';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
 import { ConsentNoticeModal } from '../modals/ConsentNoticeModal';
-import { Claim } from '../../types';
+import { EditProfileModal } from '../modals/EditProfileModal';
 
 export const Layout: React.FC = () => {
   const { role, user } = useAuth();
@@ -67,11 +63,10 @@ export const Layout: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Modals
-  const [isNewClaimOpen, setIsNewClaimOpen] = useState(false);
-  const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSupabaseOpen, setIsSupabaseOpen] = useState(false);
   const [isPasswordChangeOpen, setIsPasswordChangeOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   // Sync default tab if role changes via switchRole
   React.useEffect(() => {
@@ -82,39 +77,30 @@ export const Layout: React.FC = () => {
     switch (currentTab) {
       // 1. Dashboards
       case 'superadmin_overview':
-        return (
-          <SuperAdminDashboard
-            onNavigate={setCurrentTab}
-          />
-        );
+        return <SuperAdminDashboard onNavigate={setCurrentTab} />;
 
       case 'admin_dashboard':
-        return (
-          <AdminDashboard
-            onNavigate={setCurrentTab}
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
-          />
-        );
+        return <AdminDashboard onNavigate={setCurrentTab} />;
 
       case 'employee_workspace':
-        return (
-          <EmployeeDashboard
-            onNavigate={setCurrentTab}
-          />
-        );
+        return <EmployeeDashboard onNavigate={setCurrentTab} />;
 
-      // 2. Teams & Practice Management (Admin & SuperAdmin)
+      // 2. Teams & Daily Tasks
+      case 'my_team':
+        return <MyTeamView />;
+
       case 'teams':
+      case 'clinics_mgmt':
         return <TeamsManagementView />;
 
-      // 3. Staff Management
+      // 3. Staff Directory & Administration
       case 'admin_management':
         return <UserManagementView mode="admins" />;
 
       case 'user_mgmt':
         return <UserManagementView mode="employees" />;
 
-      // 3. Workstations & Attendance
+      // 4. Workstations & Attendance
       case 'workstations':
         return <WorkstationsView />;
 
@@ -124,7 +110,7 @@ export const Layout: React.FC = () => {
       case 'attendance_employee':
         return <AttendanceEmployeeView />;
 
-      // 4. Screen Time, Leaves, Payroll, Reports
+      // 5. Screen Time, Leaves, Payroll, Reports
       case 'screentime_admin':
         return <ScreenTimeAdminView />;
 
@@ -137,7 +123,7 @@ export const Layout: React.FC = () => {
       case 'reports':
         return <MonthlyReportsView />;
 
-      // 5. Analytics & Communication
+      // 6. Analytics & Communication
       case 'analytics':
         return <AnalyticsDashboardView />;
 
@@ -147,11 +133,17 @@ export const Layout: React.FC = () => {
       case 'announcements':
         return <AnnouncementsView />;
 
-      // 6. Security Audit & Configuration
+      // 7. Security Audit & Configuration
       case 'security_audit':
         return <SecurityAuditView />;
 
+      case 'audit_trail':
+        return <AuditLogsView />;
+
       case 'portal_config':
+        if (role !== 'superadmin') {
+          return <EmployeeDashboard onNavigate={setCurrentTab} />;
+        }
         return (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -160,7 +152,7 @@ export const Layout: React.FC = () => {
                   Company & Regulatory Settings
                 </h1>
                 <p className="text-xs mt-1 text-slate-500">
-                  Global parameters for shift hours, attendance penalties, screen quotas, and clearinghouse rules.
+                  Global parameters for shift hours, attendance penalties, screen quotas, and operational rules.
                 </p>
               </div>
               <button
@@ -175,45 +167,10 @@ export const Layout: React.FC = () => {
           </div>
         );
 
-      // 7. Clinical Claims Ledger
-      case 'claims_ledger':
-      case 'my_claims':
-        return (
-          <ClaimsLedger
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
-            onSelectClaim={(c) => setSelectedClaim(c)}
-            initialFilter="all"
-          />
-        );
-
-      case 'coding_center':
-        return (
-          <ClaimsLedger
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
-            onSelectClaim={(c) => setSelectedClaim(c)}
-            initialFilter="draft"
-          />
-        );
-
-      case 'denials_mgmt':
-        return (
-          <ClaimsLedger
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
-            onSelectClaim={(c) => setSelectedClaim(c)}
-            initialFilter="denied"
-          />
-        );
-
-      case 'clinics_mgmt':
-        return <ClinicManagement />;
-
-      case 'batches_mgmt':
-        return <BatchesView />;
-
-      case 'audit_trail':
-        return <AuditLogsView />;
-
       case 'supabase_center':
+        if (role !== 'superadmin') {
+          return <EmployeeDashboard onNavigate={setCurrentTab} />;
+        }
         return (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -238,18 +195,15 @@ export const Layout: React.FC = () => {
         );
 
       default:
-        return (
-          <ClaimsLedger
-            onOpenNewClaim={() => setIsNewClaimOpen(true)}
-            onSelectClaim={(c) => setSelectedClaim(c)}
-          />
-        );
+        if (role === 'superadmin') return <SuperAdminDashboard onNavigate={setCurrentTab} />;
+        if (role === 'admin') return <AdminDashboard onNavigate={setCurrentTab} />;
+        return <EmployeeDashboard onNavigate={setCurrentTab} />;
     }
   };
 
   return (
     <div className="min-h-screen flex flex-row" style={{ backgroundColor: 'var(--bg-canvas)' }}>
-      {/* Sidebar */}
+      {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
@@ -259,7 +213,7 @@ export const Layout: React.FC = () => {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      {/* Main View Area */}
+      {/* Main Viewport */}
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar
           currentTab={currentTab}
@@ -267,6 +221,7 @@ export const Layout: React.FC = () => {
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenSupabase={() => setIsSupabaseOpen(true)}
           onOpenPasswordChange={() => setIsPasswordChangeOpen(true)}
+          onOpenEditProfile={() => setIsProfileOpen(true)}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
         />
@@ -295,30 +250,28 @@ export const Layout: React.FC = () => {
       </div>
 
       {/* Modals & Dialogs */}
-      <NewClaimModal
-        isOpen={isNewClaimOpen}
-        onClose={() => setIsNewClaimOpen(false)}
-      />
+      {role === 'superadmin' && (
+        <>
+          <PortalSettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+          />
 
-      <ClaimDetailModal
-        claim={selectedClaim}
-        isOpen={!!selectedClaim}
-        onClose={() => setSelectedClaim(null)}
-      />
-
-      <PortalSettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
-
-      <SupabaseSchemaModal
-        isOpen={isSupabaseOpen}
-        onClose={() => setIsSupabaseOpen(false)}
-      />
+          <SupabaseSchemaModal
+            isOpen={isSupabaseOpen}
+            onClose={() => setIsSupabaseOpen(false)}
+          />
+        </>
+      )}
 
       <ChangePasswordModal
         isOpen={isPasswordChangeOpen}
         onClose={() => setIsPasswordChangeOpen(false)}
+      />
+
+      <EditProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
       />
 
       <ForcePasswordChangeModal />
